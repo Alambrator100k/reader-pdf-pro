@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>كتاب PDF - ثيمات + قلب صفحات + حفظ</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <style>
+        /* متغيرات الثيمات */
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --background-color: #f5f5f5;
+            --text-color: #333;
+            --card-bg: white;
+            --header-bg: white;
+            --sidebar-bg: white;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+        }
+
+        /* إعادة الضبط */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--background-color);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        /* شاشة الرفع */
+        #uploadScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .upload-card {
+            background: var(--card-bg);
+            border-radius: 25px;
+            padding: 50px 40px;
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+        }
+
+        .upload-icon {
+            font-size: 90px;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .upload-title {
+            font-size: 32px;
+            color: var(--text-color);
+            margin-bottom: 15px;
+            font-weight: 800;
+        }
+
+        .upload-subtitle {
+            color: #666;
+            margin-bottom: 35px;
+            font-size: 18px;
+            line-height: 1.6;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            border-radius: 50px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .upload-btn:hover::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* شاشة القارئ */
+        #readerScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            height: 80px;
+            background: var(--header-bg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-shadow: 0 4px 20px var(--shadow-color);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 100;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .back-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: var(--card-bg);
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: rotate(360deg);
+        }
+
+        .header-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-color);
+            max-width: 400px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .header-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 15px;
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            color: var(--text-color);
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .header-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px var(--shadow-color);
+        }
+
+        /* منطقة قلب الصفحات */
+        .book-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: var(--background-color);
+            perspective: 2000px;
+        }
+
+        .book {
+            position: absolute;
+            width: 90%;
+            height: 90%;
+            top: 5%;
+            left: 5%;
+            transform-style: preserve-3d;
+            transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        .page {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            background: var(--card-bg);
+            box-shadow: 0 0 30px rgba(0,0,0,0.1);
+            transform-origin: left center;
+            transition: transform 1s cubic-bezier(0.645, 0.045, 0.355, 1);
+            overflow: hidden;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .page canvas {
+            max-width: 95%;
+            max-height: 95%;
+            object-fit: contain;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .page-number {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary-color);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        /* أزرار قلب الصفحات */
+        .flip-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 30px;
+            z-index: 50;
+        }
+
+        .flip-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .flip-btn:hover {
+            transform: scale(1.15) rotate(10deg);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Footer */
+        .footer {
+            height: 90px;
+            background: var(--header-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            padding: 0 30px;
+            box-shadow: 0 -4px 20px var(--shadow-color);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .nav-btn {
+            padding: 15px 35px;
+            border-radius: 15px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+            min-width: 150px;
+            justify-content: center;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.25);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.35);
+        }
+
+        /* القائمة الجانبية */
+        .sidebar-container {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2000;
+            display: none;
+        }
+
+        .sidebar-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+        }
+
+        .sidebar {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 380px;
+            height: 100%;
+            background: var(--sidebar-bg);
+            box-shadow: -10px 0 50px rgba(0,0,0,0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .sidebar-header {
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-title {
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .close-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            font-size: 22px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: rotate(90deg);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+        }
+
+        /* أقسام القائمة */
+        .menu-section {
+            margin-bottom: 35px;
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: var(--primary-color);
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid;
+            border-image: linear-gradient(to left, var(--primary-color), var(--secondary-color)) 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* الثيمات المحسنة */
+        .themes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .theme-card {
+            height: 90px;
+            border-radius: 15px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.4s;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 5px 15px var(--shadow-color);
+        }
+
+        .theme-card:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .theme-card.active {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px var(--primary-color), 0 10px 25px rgba(102, 126, 234, 0.3);
+            transform: scale(1.05);
+        }
+
+        .theme-card.active::before {
+            content: '✓';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 30px;
+            height: 30px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: bold;
+            z-index: 2;
+        }
+
+        .theme-name {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        /* أزرار القائمة */
+        .menu-btn {
+            width: 100%;
+            padding: 20px;
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 15px;
+            color: var(--text-color);
+            font-size: 18px;
+            text-align: right;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .menu-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateX(-10px);
+            box-shadow: 0 10px 25px var(--shadow-color);
+        }
+
+        .menu-btn i {
+            font-size: 22px;
+        }
+
+        /* قسم الصفحات المحفوظة */
+        .saved-pages {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border-radius: 10px;
+            border: 2px solid var(--border-color);
+            padding: 10px;
+        }
+
+        .saved-page-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: var(--card-bg);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .saved-page-item:hover {
+            background: linear-gradient(to right, var(--primary-color) 20%, var(--card-bg) 20%);
+            transform: translateX(-5px);
+            box-shadow: 0 5px 15px var(--shadow-color);
+        }
+
+        .saved-page-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .saved-page-number {
+            font-weight: 700;
+            color: var(--primary-color);
+            font-size: 16px;
+        }
+
+        .saved-page-date {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .delete-saved-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            background: #ff6b6b;
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .delete-saved-btn:hover {
+            background: #ff5252;
+            transform: scale(1.1);
+        }
+
+        /* الإحصائيات */
+        .stats-box {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 25px;
+            border: 2px solid var(--border-color);
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: var(--text-color);
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        /* Loader */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            flex-direction: column;
+            backdrop-filter: blur(10px);
+        }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 25px;
+            font-size: 20px;
+            color: var(--text-color);
+            font-weight: 600;
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 18px 35px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            z-index: 4000;
+            animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 90%;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(50px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header {
+                height: 70px;
+                padding: 0 20px;
+            }
+            
+            .header-title {
+                font-size: 18px;
+                max-width: 250px;
+            }
+            
+            .header-btn, .back-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 20px;
+            }
+            
+            .flip-controls {
+                gap: 20px;
+            }
+            
+            .flip-btn {
+                width: 60px;
+                height: 60px;
+                font-size: 24px;
+            }
+            
+            .footer {
+                height: 80px;
+                gap: 15px;
+            }
+            
+            .nav-btn {
+                padding: 12px 25px;
+                font-size: 16px;
+                min-width: 130px;
+            }
+            
+            .sidebar {
+                width: 85%;
+            }
+            
+            .themes-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .theme-card {
+                height: 80px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .upload-card {
+                padding: 30px 25px;
+            }
+            
+            .upload-title {
+                font-size: 26px;
+            }
+            
+            .upload-btn {
+                padding: 15px 35px;
+                font-size: 18px;
+            }
+            
+            .flip-controls {
+                bottom: 20px;
+            }
+            
+            .flip-btn {
+                width: 55px;
+                height: 55px;
+                font-size: 22px;
+            }
+            
+            .nav-btn {
+                min-width: 110px;
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- شاشة الرفع -->
+    <div id="uploadScreen">
+        <div class="upload-card">
+            <div class="upload-icon">
+                <i class="fas fa-book-open"></i>
+            </div>
+            <h1 class="upload-title">كتاب PDF المتكامل</h1>
+            <p class="upload-subtitle">
+                قلِّب الصفحات ككتاب حقيقي، غير الثيمات، واحفظ الصفحات المفضلة
+            </p>
+            <button class="upload-btn" id="uploadBtn">
+                <i class="fas fa-cloud-upload-alt"></i>
+                اختر ملف PDF
+            </button>
+            <input type="file" id="fileInput" class="file-input" accept=".pdf">
+            <p style="margin-top: 30px; color: #888; font-size: 16px;">
+                <i class="fas fa-star"></i> ثيمات متغيرة • <i class="fas fa-sync-alt"></i> قلب صفحات • <i class="fas fa-save"></i> حفظ الصفحات
+            </p>
+        </div>
+    </div>
+
+    <!-- شاشة القارئ -->
+    <div id="readerScreen">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <button class="back-btn" id="backBtn">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <div class="header-title" id="bookTitle">كتاب PDF</div>
+            </div>
+            <div class="header-controls">
+                <button class="header-btn" id="savedPagesBtn">
+                    <i class="fas fa-bookmark"></i>
+                </button>
+                <button class="header-btn" id="themeBtn">
+                    <i class="fas fa-palette"></i>
+                </button>
+                <button class="header-btn" id="menuBtn">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- منطقة قلب الصفحات -->
+        <div class="book-container">
+            <div class="book" id="book">
+                <!-- الصفحات تضاف هنا -->
+            </div>
+            
+            <!-- أزرار قلب الصفحات -->
+            <div class="flip-controls">
+                <button class="flip-btn" id="flipPrevBtn">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+                <button class="flip-btn" id="flipNextBtn">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <button class="nav-btn" id="prevBtn">
+                <i class="fas fa-step-backward"></i>
+                السابق
+            </button>
+            <button class="nav-btn" id="jumpBtn">
+                <i class="fas fa-search-location"></i>
+                انتقل إلى
+            </button>
+            <button class="nav-btn" id="nextBtn">
+                <i class="fas fa-step-forward"></i>
+                التالي
+            </button>
+        </div>
+    </div>
+
+    <!-- القائمة الجانبية الرئيسية -->
+    <div class="sidebar-container" id="sidebarContainer">
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">القائمة الرئيسية</div>
+                <button class="close-btn" id="closeSidebar">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="sidebar-content">
+                <!-- ثيمات متغيرة -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        <i class="fas fa-palette"></i>
+                        الثيمات المتغيرة
+                    </div>
+                    <div class="themes-grid" id="themesGrid">
+                        <!-- الثيمات تضاف ديناميكياً -->
+                    </div>
+                </div>
+
+                <!-- أدوات القلب -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        <i class="fas fa-sync-alt"></i>
+                        أدوات قلب الصفحات
+                    </div>
+                    <button class="menu-btn" id="flipAnimationBtn">
+                        <span>تفعيل قلب الصفحات</span>
+                        <i class="fas fa-toggle-on"></i>
+                    </button>
+                    <button class="menu-btn" id="flipSpeedBtn">
+                        <span>سرعة القلب: متوسط</span>
+                        <i class="fas fa-tachometer-alt"></i>
+                    </button>
+                </div>
+
+                <!-- حفظ الصفحات -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        <i class="fas fa-save"></i>
+                        الصفحات المحفوظة
+                    </div>
+                    <button class="menu-btn" id="saveCurrentPageBtn">
+                        <span>حفظ الصفحة الحالية</span>
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <div class="saved-pages" id="savedPagesList">
+                        <!-- الصفحات المحفوظة تضاف هنا -->
+                    </div>
+                </div>
+
+                <!-- الأدوات -->
+                <div class="menu-section">
+                    <div class="section-title">
+                        <i class="fas fa-tools"></i>
+                        أدوات أخرى
+                    </div>
+                    <button class="menu-btn" id="zoomInBtn">
+                        <span>تكبير النص</span>
+                        <i class="fas fa-search-plus"></i>
+                    </button>
+                    <button class="menu-btn" id="zoomOutBtn">
+                        <span>تصغير النص</span>
+                        <i class="fas fa-search-minus"></i>
+                    </button>
+                    <button class="menu-btn" id="fullscreenBtn">
+                        <span>ملء الشاشة</span>
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+
+                <!-- إحصائيات -->
+                <div class="stats-box">
+                    <div class="stat-item">
+                        <span class="stat-label">الصفحة الحالية:</span>
+                        <span class="stat-value" id="currentPageStat">1</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">إجمالي الصفحات:</span>
+                        <span class="stat-value" id="totalPagesStat">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مستوى التكبير:</span>
+                        <span class="stat-value" id="zoomLevelStat">100%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">الصفحات المحفوظة:</span>
+                        <span class="stat-value" id="savedCountStat">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loader -->
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div class="loading-text" id="loadingText">جاري تحميل الكتاب...</div>
+    </div>
+
+    <script>
+        // بيانات التطبيق
+        const app = {
+            pdf: null,
+            totalPages: 0,
+            currentPage: 1,
+            scale: 1.2,
+            zoomLevel: 100,
+            fileName: '',
+            fileSize: 0,
+            isFlipping: false,
+            flipAnimation: true,
+            flipSpeed: 1,
+            currentTheme: 'blue',
+            savedPages: [],
+            isSidebarOpen: false
+        };
+
+        // تعريف الثيمات
+        const themes = {
+            blue: {
+                name: 'الأزرق الكلاسيكي',
+                primary: '#667eea',
+                secondary: '#764ba2',
+                background: '#f5f5f5',
+                text: '#333',
+                card: '#ffffff',
+                header: '#ffffff',
+                sidebar: '#ffffff',
+                border: '#e0e0e0',
+                shadow: 'rgba(102, 126, 234, 0.1)'
+            },
+            dark: {
+                name: 'الوضع الداكن',
+                primary: '#4a5568',
+                secondary: '#2d3748',
+                background: '#1a202c',
+                text: '#e2e8f0',
+                card: '#2d3748',
+                header: '#2d3748',
+                sidebar: '#2d3748',
+                border: '#4a5568',
+                shadow: 'rgba(0, 0, 0, 0.3)'
+            },
+            green: {
+                name: 'الأخضر الطبيعي',
+                primary: '#48bb78',
+                secondary: '#38a169',
+                background: '#f0fff4',
+                text: '#2d3748',
+                card: '#ffffff',
+                header: '#ffffff',
+                sidebar: '#ffffff',
+                border: '#c6f6d5',
+                shadow: 'rgba(72, 187, 120, 0.1)'
+            },
+            purple: {
+                name: 'الأرجواني الملكي',
+                primary: '#9f7aea',
+                secondary: '#805ad5',
+                background: '#faf5ff',
+                text: '#2d3748',
+                card: '#ffffff',
+                header: '#ffffff',
+                sidebar: '#ffffff',
+                border: '#e9d8fd',
+                shadow: 'rgba(159, 122, 234, 0.1)'
+            },
+            red: {
+                name: 'الأحمر الناري',
+                primary: '#f56565',
+                secondary: '#e53e3e',
+                background: '#fff5f5',
+                text: '#2d3748',
+                card: '#ffffff',
+                header: '#ffffff',
+                sidebar: '#ffffff',
+                border: '#fed7d7',
+                shadow: 'rgba(245, 101, 101, 0.1)'
+            },
+            ocean: {
+                name: 'المحيط الأزرق',
+                primary: '#4299e1',
+                secondary: '#3182ce',
+                background: '#ebf8ff',
+                text: '#2d3748',
+                card: '#ffffff',
+                header: '#ffffff',
+                sidebar: '#ffffff',
+                border: '#bee3f8',
+                shadow: 'rgba(66, 153, 225, 0.1)'
+            },
+            sunset: {
+                name: 'غروب الشمس',
+                primary: '#ed8936',
+                secondary: '#dd6b20',
+                background: '#fffaf0',
+                text: '#2d3748',
+                card: '#ffffff',
+                header: '#ffffff',
+                sidebar: '#ffffff',
+                border: '#feebc8',
+                shadow: 'rgba(237, 137, 54, 0.1)'
+            },
+            pink: {
+                name: 'الوردي الجميل',
+                primary: '#ed64a6',
+                secondary: '#d53f8c',
+                background: '#fff5f7',
+                text: '#2d3748',
+                card: '#ffffff',
+                header: '#ffffff',
+                sidebar: '#ffffff',
+                border: '#fed7e2',
+                shadow: 'rgba(237, 100, 166, 0.1)'
+            }
+        };
+
+        // عناصر DOM
+        const elements = {
+            uploadScreen: document.getElementById('uploadScreen'),
+            readerScreen: document.getElementById('readerScreen'),
+            fileInput: document.getElementById('fileInput'),
+            uploadBtn: document.getElementById('uploadBtn'),
+            book: document.getElementById('book'),
+            bookTitle: document.getElementById('bookTitle'),
+            backBtn: document.getElementById('backBtn'),
+            savedPagesBtn: document.getElementById('savedPagesBtn'),
+            themeBtn: document.getElementById('themeBtn'),
+            menuBtn: document.getElementById('menuBtn'),
+            sidebarContainer: document.getElementById('sidebarContainer'),
+            sidebar: document.getElementById('sidebar'),
+            sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+            closeSidebar: document.getElementById('closeSidebar'),
+            flipPrevBtn: document.getElementById('flipPrevBtn'),
+            flipNextBtn: document.getElementById('flipNextBtn'),
+            prevBtn: document.getElementById('prevBtn'),
+            nextBtn: document.getElementById('nextBtn'),
+            jumpBtn: document.getElementById('jumpBtn'),
+            loader: document.getElementById('loader'),
+            loadingText: document.getElementById('loadingText'),
+            currentPageStat: document.getElementById('currentPageStat'),
+            totalPagesStat: document.getElementById('totalPagesStat'),
+            zoomLevelStat: document.getElementById('zoomLevelStat'),
+            savedCountStat: document.getElementById('savedCountStat'),
+            savedPagesList: document.getElementById('savedPagesList'),
+            themesGrid: document.getElementById('themesGrid')
+        };
+
+        // تهيئة التطبيق
+        function initApp() {
+            loadSavedData();
+            setupEventListeners();
+            setupThemes();
+            showNotification('مرحباً! جرب قلب الصفحات وتغيير الثيمات');
+        }
+
+        // تحميل البيانات المحفوظة
+        function loadSavedData() {
+            const saved = localStorage.getItem('pdfReaderData');
+            if (saved) {
+                const data = JSON.parse(saved);
+                app.savedPages = data.savedPages || [];
+                app.currentTheme = data.currentTheme || 'blue';
+                updateSavedPagesList();
+            }
+        }
+
+        // حفظ البيانات
+        function saveData() {
+            const data = {
+                savedPages: app.savedPages,
+                currentTheme: app.currentTheme
+            };
+            localStorage.setItem('pdfReaderData', JSON.stringify(data));
+        }
+
+        // إعداد الثيمات
+        function setupThemes() {
+            elements.themesGrid.innerHTML = '';
+            
+            Object.entries(themes).forEach(([key, theme]) => {
+                const themeCard = document.createElement('div');
+                themeCard.className = `theme-card ${key === app.currentTheme ? 'active' : ''}`;
+                themeCard.style.background = `linear-gradient(135deg, ${theme.primary}, ${theme.secondary})`;
+                themeCard.dataset.theme = key;
+                
+                themeCard.innerHTML = `
+                    <div class="theme-name">${theme.name}</div>
+                `;
+                
+                themeCard.addEventListener('click', () => {
+                    applyTheme(key);
+                    showNotification(`تم تطبيق ثيم ${theme.name}`);
+                });
+                
+                elements.themesGrid.appendChild(themeCard);
+            });
+            
+            applyTheme(app.currentTheme);
+        }
+
+        // تطبيق الثيم
+        function applyTheme(themeName) {
+            const theme = themes[themeName];
+            if (!theme) return;
+            
+            app.currentTheme = themeName;
+            
+            // تحديث متغيرات CSS
+            document.documentElement.style.setProperty('--primary-color', theme.primary);
+            document.documentElement.style.setProperty('--secondary-color', theme.secondary);
+            document.documentElement.style.setProperty('--background-color', theme.background);
+            document.documentElement.style.setProperty('--text-color', theme.text);
+            document.documentElement.style.setProperty('--card-bg', theme.card);
+            document.documentElement.style.setProperty('--header-bg', theme.header);
+            document.documentElement.style.setProperty('--sidebar-bg', theme.sidebar);
+            document.documentElement.style.setProperty('--border-color', theme.border);
+            document.documentElement.style.setProperty('--shadow-color', theme.shadow);
+            
+            // تحديث الثيمات النشطة
+            document.querySelectorAll('.theme-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            document.querySelector(`.theme-card[data-theme="${themeName}"]`).classList.add('active');
+            
+            saveData();
+        }
+
+        // إعداد مستمعي الأحداث
+        function setupEventListeners() {
+            // رفع الملف
+            elements.uploadBtn.addEventListener('click', () => elements.fileInput.click());
+            elements.fileInput.addEventListener('change', handleFileSelect);
+            
+            // التنقل
+            elements.backBtn.addEventListener('click', goBack);
+            elements.prevBtn.addEventListener('click', goToPrevPage);
+            elements.nextBtn.addEventListener('click', goToNextPage);
+            elements.jumpBtn.addEventListener('click', showJumpDialog);
+            
+            // قلب الصفحات
+            elements.flipPrevBtn.addEventListener('click', flipPageBackward);
+            elements.flipNextBtn.addEventListener('click', flipPageForward);
+            
+            // القائمة
+            elements.menuBtn.addEventListener('click', openSidebar);
+            elements.savedPagesBtn.addEventListener('click', showSavedPages);
+            elements.themeBtn.addEventListener('click', showThemeSection);
+            elements.closeSidebar.addEventListener('click', closeSidebar);
+            elements.sidebarBackdrop.addEventListener('click', closeSidebar);
+            
+            // أدوات القائمة
+            document.getElementById('saveCurrentPageBtn').addEventListener('click', saveCurrentPage);
+            document.getElementById('flipAnimationBtn').addEventListener('click', toggleFlipAnimation);
+            document.getElementById('flipSpeedBtn').addEventListener('click', changeFlipSpeed);
+            document.getElementById('zoomInBtn').addEventListener('click', zoomIn);
+            document.getElementById('zoomOutBtn').addEventListener('click', zoomOut);
+            document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+            
+            // اختصارات لوحة المفاتيح
+            document.addEventListener('keydown', handleKeyboardShortcuts);
+            
+            // إيماءات اللمس
+            setupTouchGestures();
+        }
+
+        // معالجة اختيار الملف
+        async function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.type !== 'application/pdf') {
+                showNotification('يرجى اختيار ملف PDF فقط');
+                return;
+            }
+            
+            if (file.size > 100 * 1024 * 1024) {
+                showNotification('الملف كبير جداً. الحد الأقصى 100MB');
+                return;
+            }
+            
+            showLoader(true, 'جاري تحميل الكتاب...');
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                app.pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                app.totalPages = app.pdf.numPages;
+                app.fileName = file.name;
+                app.fileSize = (file.size / (1024 * 1024)).toFixed(2);
+                app.currentPage = 1;
+                
+                // تحديث الواجهة
+                elements.bookTitle.textContent = app.fileName;
+                elements.totalPagesStat.textContent = app.totalPages;
+                
+                // الانتقال لشاشة القارئ
+                elements.uploadScreen.style.opacity = '0';
+                setTimeout(() => {
+                    elements.uploadScreen.style.display = 'none';
+                    elements.readerScreen.style.display = 'flex';
+                    renderPage(app.currentPage);
+                    showNotification(`تم تحميل "${file.name}"`);
+                }, 300);
+                
+            } catch (error) {
+                console.error('خطأ في تحميل PDF:', error);
+                showNotification('حدث خطأ في تحميل الملف');
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        // عرض الصفحة مع تأثير القلب
+        async function renderPage(pageNum, direction = 'forward') {
+            if (!app.pdf || app.isFlipping) return;
+            
+            app.isFlipping = true;
+            app.currentPage = pageNum;
+            
+            // تحديث الإحصائيات
+            elements.currentPageStat.textContent = pageNum;
+            
+            if (app.flipAnimation && direction) {
+                // قلب الصفحة مع تأثير
+                await flipPageAnimation(pageNum, direction);
+            } else {
+                // عرض الصفحة مباشرة
+                await renderPageContent(pageNum);
+            }
+            
+            app.isFlipping = false;
+        }
+
+        // تأثير قلب الصفحة
+        async function flipPageAnimation(pageNum, direction) {
+            const book = elements.book;
+            
+            if (direction === 'forward') {
+                // قلب للأمام
+                book.style.transform = `rotateY(-30deg)`;
+                await sleep(300 * app.flipSpeed);
+                
+                await renderPageContent(pageNum);
+                
+                book.style.transform = `rotateY(0deg)`;
+                await sleep(300 * app.flipSpeed);
+                
+            } else if (direction === 'backward') {
+                // قلب للخلف
+                book.style.transform = `rotateY(30deg)`;
+                await sleep(300 * app.flipSpeed);
+                
+                await renderPageContent(pageNum);
+                
+                book.style.transform = `rotateY(0deg)`;
+                await sleep(300 * app.flipSpeed);
+            }
+        }
+
+        // عرض محتوى الصفحة
+        async function renderPageContent(pageNum) {
+            try {
+                const page = await app.pdf.getPage(pageNum);
+                const viewport = page.getViewport({ scale: app.scale });
+                
+                // إنشاء عنصر الصفحة
+                const pageElement = document.createElement('div');
+                pageElement.className = 'page';
+                
+                // إنشاء الكانفاس
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                
+                // رقم الصفحة
+                const pageNumber = document.createElement('div');
+                pageNumber.className = 'page-number';
+                pageNumber.textContent = `الصفحة ${pageNum}`;
+                
+                // تجميع الصفحة
+                pageElement.appendChild(canvas);
+                pageElement.appendChild(pageNumber);
+                
+                // مسح وإضافة الصفحة الجديدة
+                elements.book.innerHTML = '';
+                elements.book.appendChild(pageElement);
+                
+                // عرض المحتوى
+                const context = canvas.getContext('2d');
+                await page.render({
+                    canvasContext: context,
+                    viewport: viewport
+                }).promise;
+                
+            } catch (error) {
+                console.error('خطأ في عرض الصفحة:', error);
+                elements.book.innerHTML = `
+                    <div class="page" style="display: flex; align-items: center; justify-content: center;">
+                        <div style="text-align: center; color: #666;">
+                            <i class="fas fa-exclamation-triangle" style="font-size: 60px; margin-bottom: 20px;"></i>
+                            <h3 style="margin-bottom: 10px;">تعذر تحميل الصفحة ${pageNum}</h3>
+                            <p>حاول تحديث الصفحة أو اختيار ملف آخر</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // قلب الصفحة للأمام
+        function flipPageForward() {
+            if (app.currentPage < app.totalPages) {
+                renderPage(app.currentPage + 1, 'forward');
+                showNotification('الصفحة التالية');
+            }
+        }
+
+        // قلب الصفحة للخلف
+        function flipPageBackward() {
+            if (app.currentPage > 1) {
+                renderPage(app.currentPage - 1, 'backward');
+                showNotification('الصفحة السابقة');
+            }
+        }
+
+        // التنقل العادي
+        function goToPrevPage() {
+            if (app.currentPage > 1) {
+                renderPage(app.currentPage - 1, null);
+            }
+        }
+
+        function goToNextPage() {
+            if (app.currentPage < app.totalPages) {
+                renderPage(app.currentPage + 1, null);
+            }
+        }
+
+        // حفظ الصفحة الحالية
+        function saveCurrentPage() {
+            if (!app.pdf) {
+                showNotification('لا يوجد كتاب مفتوح');
+                return;
+            }
+            
+            const savedPage = {
+                page: app.currentPage,
+                title: app.fileName,
+                date: new Date().toLocaleString('ar-SA'),
+                timestamp: Date.now(),
+                file: app.fileName
+            };
+            
+            // التحقق من عدم تكرار الحفظ
+            const isAlreadySaved = app.savedPages.some(sp => 
+                sp.page === savedPage.page && sp.file === savedPage.file
+            );
+            
+            if (isAlreadySaved) {
+                showNotification('هذه الصفحة محفوظة مسبقاً');
+                return;
+            }
+            
+            app.savedPages.push(savedPage);
+            updateSavedPagesList();
+            saveData();
+            
+            showNotification(`تم حفظ الصفحة ${app.currentPage}`);
+            closeSidebar();
+        }
+
+        // تحديث قائمة الصفحات المحفوظة
+        function updateSavedPagesList() {
+            elements.savedPagesList.innerHTML = '';
+            elements.savedCountStat.textContent = app.savedPages.length;
+            
+            if (app.savedPages.length === 0) {
+                elements.savedPagesList.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #888;">
+                        <i class="fas fa-bookmark" style="font-size: 40px; margin-bottom: 10px;"></i>
+                        <p>لا توجد صفحات محفوظة بعد</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // عرض الصفحات المحفوظة
+            app.savedPages.forEach((savedPage, index) => {
+                const item = document.createElement('div');
+                item.className = 'saved-page-item';
+                
+                item.innerHTML = `
+                    <div class="saved-page-info">
+                        <div class="saved-page-number">الصفحة ${savedPage.page}</div>
+                        <div class="saved-page-date">${savedPage.date}</div>
+                        <div style="font-size: 12px; color: #666; margin-top: 3px;">${savedPage.file}</div>
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button class="delete-saved-btn" data-index="${index}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                        <button style="width: 35px; height: 35px; border-radius: 8px; background: var(--primary-color); border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                `;
+                
+                // زر الحذف
+                item.querySelector('.delete-saved-btn').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteSavedPage(index);
+                });
+                
+                // الانتقال للصفحة
+                item.addEventListener('click', () => {
+                    if (app.fileName === savedPage.file && app.pdf) {
+                        renderPage(savedPage.page, null);
+                        closeSidebar();
+                        showNotification(`تم الانتقال للصفحة ${savedPage.page}`);
+                    } else {
+                        showNotification('الملف غير مفتوح حالياً');
+                    }
+                });
+                
+                elements.savedPagesList.appendChild(item);
+            });
+        }
+
+        // حذف صفحة محفوظة
+        function deleteSavedPage(index) {
+            app.savedPages.splice(index, 1);
+            updateSavedPagesList();
+            saveData();
+            showNotification('تم حذف الصفحة المحفوظة');
+        }
+
+        // تبديل تأثير القلب
+        function toggleFlipAnimation() {
+            app.flipAnimation = !app.flipAnimation;
+            const btn = document.getElementById('flipAnimationBtn');
+            btn.innerHTML = app.flipAnimation ? 
+                '<span>تعطيل قلب الصفحات</span><i class="fas fa-toggle-on"></i>' :
+                '<span>تفعيل قلب الصفحات</span><i class="fas fa-toggle-off"></i>';
+            
+            showNotification(app.flipAnimation ? 'تم تفعيل قلب الصفحات' : 'تم تعطيل قلب الصفحات');
+        }
+
+        // تغيير سرعة القلب
+        function changeFlipSpeed() {
+            const speeds = [
+                { name: 'بطيء', value: 2 },
+                { name: 'متوسط', value: 1 },
+                { name: 'سريع', value: 0.5 }
+            ];
+            
+            const currentIndex = speeds.findIndex(s => s.value === app.flipSpeed);
+            const nextIndex = (currentIndex + 1) % speeds.length;
+            app.flipSpeed = speeds[nextIndex].value;
+            
+            const btn = document.getElementById('flipSpeedBtn');
+            btn.innerHTML = `<span>سرعة القلب: ${speeds[nextIndex].name}</span><i class="fas fa-tachometer-alt"></i>`;
+            
+            showNotification(`سرعة القلب: ${speeds[nextIndex].name}`);
+        }
+
+        // التكبير والتصغير
+        function zoomIn() {
+            if (app.scale < 2.5) {
+                app.scale += 0.2;
+                app.zoomLevel += 10;
+                elements.zoomLevelStat.textContent = `${app.zoomLevel}%`;
+                renderPage(app.currentPage, null);
+                showNotification(`التكبير: ${app.zoomLevel}%`);
+            }
+        }
+
+        function zoomOut() {
+            if (app.scale > 0.5) {
+                app.scale -= 0.2;
+                app.zoomLevel -= 10;
+                elements.zoomLevelStat.textContent = `${app.zoomLevel}%`;
+                renderPage(app.currentPage, null);
+                showNotification(`التكبير: ${app.zoomLevel}%`);
+            }
+        }
+
+        // ملء الشاشة
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+            closeSidebar();
+        }
+
+        // فتح القائمة
+        function openSidebar() {
+            elements.sidebarContainer.style.display = 'block';
+            app.isSidebarOpen = true;
+        }
+
+        // إغلاق القائمة
+        function closeSidebar() {
+            elements.sidebarContainer.style.display = 'none';
+            app.isSidebarOpen = false;
+        }
+
+        // عرض الصفحات المحفوظة
+        function showSavedPages() {
+            openSidebar();
+            // التمرير لقسم الصفحات المحفوظة
+            document.querySelector('.saved-pages').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // عرض قسم الثيمات
+        function showThemeSection() {
+            openSidebar();
+            // التمرير لقسم الثيمات
+            document.querySelector('.themes-grid').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // عرض مربع حوار الانتقال لصفحة
+        function showJumpDialog() {
+            if (!app.pdf) return;
+            
+            const pageNum = prompt(`اذخل رقم الصفحة (1-${app.totalPages}):`, app.currentPage);
+            if (pageNum) {
+                const page = parseInt(pageNum);
+                if (!isNaN(page) && page >= 1 && page <= app.totalPages) {
+                    renderPage(page, 'forward');
+                } else {
+                    showNotification('رقم الصفحة غير صحيح');
+                }
+            }
+        }
+
+        // العودة لشاشة الرفع
+        function goBack() {
+            if (confirm('هل تريد العودة لشاشة اختيار الملف؟')) {
+                elements.readerScreen.style.display = 'none';
+                elements.uploadScreen.style.display = 'flex';
+                elements.uploadScreen.style.opacity = '1';
+                
+                // تنظيف الذاكرة
+                app.pdf = null;
+                elements.book.innerHTML = '';
+                
+                showNotification('تم إغلاق الكتاب');
+            }
+        }
+
+        // إعداد إيماءات اللمس
+        function setupTouchGestures() {
+            let startX = 0;
+            
+            document.addEventListener('touchstart', (e) => {
+                startX = e.touches[0].clientX;
+            });
+            
+            document.addEventListener('touchend', (e) => {
+                if (app.isSidebarOpen) return;
+                
+                const endX = e.changedTouches[0].clientX;
+                const diffX = startX - endX;
+                
+                if (Math.abs(diffX) > 50) {
+                    if (diffX > 0) {
+                        flipPageForward();
+                    } else {
+                        flipPageBackward();
+                    }
+                }
+            });
+        }
+
+        // اختصارات لوحة المفاتيح
+        function handleKeyboardShortcuts(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    flipPageForward();
+                    break;
+                case 'ArrowRight':
+                    flipPageBackward();
+                    break;
+                case 'Home':
+                    renderPage(1, 'forward');
+                    break;
+                case 'End':
+                    renderPage(app.totalPages, 'backward');
+                    break;
+                case '+':
+                case '=':
+                    if (e.ctrlKey) zoomIn();
+                    break;
+                case '-':
+                    if (e.ctrlKey) zoomOut();
+                    break;
+                case 'Escape':
+                    closeSidebar();
+                    break;
+                case 's':
+                case 'S':
+                    if (e.ctrlKey) saveCurrentPage();
+                    break;
+            }
+        }
+
+        // وظيفة المساعدة: تأخير
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // إظهار الإشعار
+        function showNotification(message) {
+            // إزالة الإشعارات السابقة
+            const existing = document.querySelector('.notification');
+            if (existing) existing.remove();
+            
+            // إنشاء إشعار جديد
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            // إزالته بعد 3 ثوان
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 3000);
+        }
+
+        // إظهار/إخفاء شاشة التحميل
+        function showLoader(show, message = 'جاري التحميل...') {
+            if (show) {
+                elements.loader.style.display = 'flex';
+                elements.loadingText.textContent = message;
+            } else {
+                elements.loader.style.display = 'none';
+            }
+        }
+
+        // بدء التطبيق
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
